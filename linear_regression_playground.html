@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>선형회귀(Regression) 체험하기</title>
+<style>
+  :root{
+    --bg:#eef1f6;
+    --card:#ffffff;
+    --border:#e2e8f0;
+    --text-dark:#1e293b;
+    --text-gray:#64748b;
+    --text-light:#94a3b8;
+    --blue:#3b6df0;
+    --blue-dark:#2e57cc;
+    --green:#16a672;
+    --green-dark:#0f8a5f;
+    --gray-btn:#eef1f6;
+    --gray-btn-text:#334155;
+    --grid-line:#e7ebf1;
+    --accent-orange:#f59e0b;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;
+    padding:0;
+    background:var(--bg);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    color:var(--text-dark);
+  }
+  .page{
+    max-width:1100px;
+    margin:0 auto;
+    padding:36px 20px 60px;
+  }
+  header{
+    text-align:center;
+    margin-bottom:28px;
+  }
+  header h1{
+    font-size:28px;
+    font-weight:800;
+    margin:0 0 8px;
+    letter-spacing:-0.5px;
+  }
+  header p{
+    margin:0;
+    color:var(--text-gray);
+    font-size:14.5px;
+  }
+  .layout{
+    display:flex;
+    gap:20px;
+    align-items:flex-start;
+  }
+  .sidebar{
+    width:260px;
+    flex-shrink:0;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:20px 18px;
+    box-shadow:0 1px 2px rgba(15,23,42,0.03);
+  }
+  .sidebar h2{
+    font-size:15px;
+    font-weight:800;
+    margin:0 0 14px;
+  }
+  .sidebar ol{
+    margin:0 0 20px;
+    padding-left:20px;
+    font-size:13px;
+    line-height:1.6;
+    color:var(--text-gray);
+  }
+  .sidebar ol li{margin-bottom:10px;}
+  .sidebar ol li strong{color:var(--text-dark);}
+  .btn{
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    border:none;
+    border-radius:10px;
+    padding:12px 14px;
+    font-size:14px;
+    font-weight:700;
+    cursor:pointer;
+    margin-bottom:10px;
+    transition:filter .15s ease, transform .05s ease;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:var(--blue); color:#fff;}
+  .btn-primary:hover{filter:brightness(1.06);}
+  .btn-primary.active{background:var(--blue-dark); box-shadow:inset 0 0 0 2px #a9c0ff;}
+  .btn-success{background:var(--green); color:#fff;}
+  .btn-success:hover{filter:brightness(1.06);}
+  .btn-neutral{background:var(--gray-btn); color:var(--gray-btn-text);}
+  .btn-neutral:hover{filter:brightness(0.98);}
+  .btn:disabled{opacity:0.5; cursor:not-allowed;}
+
+  .status-box{
+    margin-top:6px;
+    background:#f8fafc;
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:12px 14px;
+    font-size:12.5px;
+    color:var(--text-gray);
+    line-height:1.7;
+  }
+  .status-box .row{display:flex; justify-content:space-between;}
+  .status-box .row b{color:var(--text-dark);}
+
+  .result-box{
+    margin-top:10px;
+    border-radius:10px;
+    padding:14px;
+    font-size:12.5px;
+    line-height:1.7;
+    display:none;
+  }
+  .result-box.show{display:block;}
+  .result-box .eq{
+    font-weight:800;
+    font-size:14px;
+    color:var(--green-dark);
+    margin-bottom:6px;
+  }
+  .result-box .r2{color:var(--text-gray); margin-bottom:8px;}
+  .result-box .feedback{
+    font-weight:700;
+    padding:8px 10px;
+    border-radius:8px;
+  }
+  .feedback.great{background:#e7f8f0; color:var(--green-dark);}
+  .feedback.good{background:#fff7e6; color:#b45309;}
+  .feedback.meh{background:#fdeeee; color:#b91c1c;}
+
+  .chart-card{
+    flex:1;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:20px 22px 12px;
+    box-shadow:0 1px 2px rgba(15,23,42,0.03);
+    display:flex;
+    flex-direction:column;
+  }
+  .chart-title{
+    font-size:14px;
+    font-weight:700;
+    color:var(--text-dark);
+    margin-bottom:10px;
+  }
+  .canvas-wrap{
+    position:relative;
+    width:100%;
+    height:480px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    overflow:hidden;
+    background:#fff;
+    cursor:crosshair;
+  }
+  .canvas-wrap.draw-mode{cursor:crosshair;}
+  canvas{
+    display:block;
+    width:100%;
+    height:100%;
+  }
+  .placeholder{
+    position:absolute;
+    top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    color:var(--text-light);
+    font-size:14px;
+    pointer-events:none;
+    text-align:center;
+  }
+  .axis-x-label{
+    text-align:right;
+    color:var(--text-gray);
+    font-size:12.5px;
+    margin-top:8px;
+  }
+  .point-count-pill{
+    position:absolute;
+    top:10px;
+    right:12px;
+    background:rgba(59,109,240,0.08);
+    color:var(--blue-dark);
+    font-size:12px;
+    font-weight:700;
+    padding:4px 10px;
+    border-radius:999px;
+    pointer-events:none;
+  }
+  .draw-hint{
+    position:absolute;
+    bottom:10px;
+    left:12px;
+    background:rgba(30,41,59,0.85);
+    color:#fff;
+    font-size:12px;
+    font-weight:600;
+    padding:6px 10px;
+    border-radius:8px;
+    pointer-events:none;
+    display:none;
+  }
+  .draw-hint.show{display:block;}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>선형회귀(Regression) 체험하기</h1>
+    <p>데이터의 흐름을 파악하고 직접 추세선을 그려보세요.</p>
+  </header>
+
+  <div class="layout">
+    <div class="sidebar">
+      <h2>체험 순서</h2>
+      <ol>
+        <li>캔버스를 클릭해 데이터 포인트를 <strong>5개 이상</strong> 만드세요.</li>
+        <li><strong>'내 추세선 그리기'</strong>를 누르고 마우스로 선을 직접 그어보세요.</li>
+        <li><strong>'실제 회귀선 보기'</strong>를 눌러 실제 회귀선과 비교하세요.</li>
+      </ol>
+
+      <button class="btn btn-primary" id="drawBtn">✏️ 내 추세선 그리기</button>
+      <button class="btn btn-success" id="showBtn">📊 실제 회귀선 보기</button>
+      <button class="btn btn-neutral" id="resetBtn">🔄 초기화</button>
+
+      <div class="status-box">
+        <div class="row"><span>데이터 포인트</span><b id="pointCount">0개</b></div>
+        <div class="row"><span>내 추세선</span><b id="userLineStatus">없음</b></div>
+      </div>
+
+      <div class="result-box" id="resultBox">
+        <div class="eq" id="eqText"></div>
+        <div class="r2" id="r2Text"></div>
+        <div class="feedback" id="feedbackText"></div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">종속 변수 (Y)</div>
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="chart"></canvas>
+        <div class="placeholder" id="placeholder">여기를 클릭하여 데이터를 생성하세요</div>
+        <div class="point-count-pill" id="pill" style="display:none;">0개 포인트</div>
+        <div class="draw-hint" id="drawHint">마우스를 드래그해서 선을 그어보세요</div>
+      </div>
+      <div class="axis-x-label">독립 변수 (X)</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const canvas = document.getElementById('chart');
+  const ctx = canvas.getContext('2d');
+  const wrap = document.getElementById('canvasWrap');
+  const placeholder = document.getElementById('placeholder');
+  const pill = document.getElementById('pill');
+  const drawHint = document.getElementById('drawHint');
+
+  const drawBtn = document.getElementById('drawBtn');
+  const showBtn = document.getElementById('showBtn');
+  const resetBtn = document.getElementById('resetBtn');
+
+  const pointCountEl = document.getElementById('pointCount');
+  const userLineStatusEl = document.getElementById('userLineStatus');
+  const resultBox = document.getElementById('resultBox');
+  const eqText = document.getElementById('eqText');
+  const r2Text = document.getElementById('r2Text');
+  const feedbackText = document.getElementById('feedbackText');
+
+  let points = [];          // {x, y}  -- pixel space, y grows downward (canvas native)
+  let userLine = null;      // {x1,y1,x2,y2} pixel space
+  let showActual = false;
+  let drawMode = false;
+  let dragging = false;
+  let hoverPreviewLine = null;
+
+  const PAD = 24;
+  const POINT_R = 6;
+  const REMOVE_R = 12;
+
+  function logicalSize(){
+    const rect = wrap.getBoundingClientRect();
+    return {w: rect.width, h: rect.height};
+  }
+
+  function resizeCanvas(){
+    const {w,h} = logicalSize();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w*dpr);
+    canvas.height = Math.round(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    draw();
+  }
+
+  function getPos(evt){
+    const rect = wrap.getBoundingClientRect();
+    const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+    const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+    return {x: clientX - rect.left, y: clientY - rect.top};
+  }
+
+  function drawGrid(){
+    const {w,h} = logicalSize();
+    ctx.clearRect(0,0,w,h);
+    ctx.strokeStyle = '#e7ebf1';
+    ctx.lineWidth = 1;
+    const cols = 10, rows = 8;
+    for(let i=0;i<=cols;i++){
+      const x = (w/cols)*i;
+      ctx.beginPath();
+      ctx.moveTo(x,0);
+      ctx.lineTo(x,h);
+      ctx.stroke();
+    }
+    for(let j=0;j<=rows;j++){
+      const y = (h/rows)*j;
+      ctx.beginPath();
+      ctx.moveTo(0,y);
+      ctx.lineTo(w,y);
+      ctx.stroke();
+    }
+  }
+
+  function computeRegression(){
+    // convert to math space: mathY = h - pixelY  (so up = larger value)
+    const {h} = logicalSize();
+    const n = points.length;
+    if(n < 2) return null;
+    let sumX=0, sumY=0, sumXY=0, sumXX=0;
+    const mapped = points.map(p => ({x:p.x, y:h - p.y}));
+    mapped.forEach(p=>{
+      sumX += p.x; sumY += p.y; sumXY += p.x*p.y; sumXX += p.x*p.x;
+    });
+    const denom = (n*sumXX - sumX*sumX);
+    if(Math.abs(denom) < 1e-6) return null;
+    const m = (n*sumXY - sumX*sumY) / denom;
+    const b = (sumY - m*sumX) / n;
+
+    const meanY = sumY/n;
+    let ssRes=0, ssTot=0;
+    mapped.forEach(p=>{
+      const pred = m*p.x + b;
+      ssRes += (p.y-pred)*(p.y-pred);
+      ssTot += (p.y-meanY)*(p.y-meanY);
+    });
+    const r2 = ssTot < 1e-6 ? 1 : Math.max(0, 1 - ssRes/ssTot);
+    return {m, b, r2};
+  }
+
+  function draw(){
+    drawGrid();
+    const {w,h} = logicalSize();
+
+    // data points
+    points.forEach(p=>{
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, POINT_R, 0, Math.PI*2);
+      ctx.fillStyle = '#3b6df0';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    });
+
+    // actual regression line
+    if(showActual){
+      const reg = computeRegression();
+      if(reg){
+        ctx.save();
+        ctx.strokeStyle = '#16a672';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([8,6]);
+        const x1 = 0, x2 = w;
+        const y1 = h - (reg.m*x1 + reg.b);
+        const y2 = h - (reg.m*x2 + reg.b);
+        ctx.beginPath();
+        ctx.moveTo(x1,y1);
+        ctx.lineTo(x2,y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // user line
+    const lineToDraw = userLine || hoverPreviewLine;
+    if(lineToDraw){
+      ctx.save();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(lineToDraw.x1, lineToDraw.y1);
+      ctx.lineTo(lineToDraw.x2, lineToDraw.y2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // point count pill
+    if(points.length > 0){
+      pill.style.display = 'block';
+      pill.textContent = points.length + '개 포인트';
+      placeholder.style.display = 'none';
+    } else {
+      pill.style.display = 'none';
+      placeholder.style.display = 'block';
+    }
+
+    pointCountEl.textContent = points.length + '개';
+    userLineStatusEl.textContent = userLine ? '그려짐 ✓' : '없음';
+  }
+
+  function findNearbyPointIndex(pos){
+    for(let i=0;i<points.length;i++){
+      const p = points[i];
+      const dx = p.x - pos.x, dy = p.y - pos.y;
+      if(Math.sqrt(dx*dx+dy*dy) <= REMOVE_R) return i;
+    }
+    return -1;
+  }
+
+  function updateResult(){
+    if(!showActual){
+      resultBox.classList.remove('show');
+      return;
+    }
+    const reg = computeRegression();
+    if(!reg){
+      resultBox.classList.add('show');
+      eqText.textContent = '데이터 포인트를 2개 이상 추가해주세요.';
+      r2Text.textContent = '';
+      feedbackText.textContent = '';
+      feedbackText.className = 'feedback';
+      return;
+    }
+    resultBox.classList.add('show');
+    const sign = reg.b >= 0 ? '+' : '-';
+    eqText.textContent = `Y = ${reg.m.toFixed(3)}X ${sign} ${Math.abs(reg.b).toFixed(2)}`;
+    r2Text.textContent = `결정계수 R² = ${reg.r2.toFixed(3)}`;
+
+    if(userLine){
+      const {h} = logicalSize();
+      // sample a few x positions across the user's line span and compare heights
+      const xs = points.map(p=>p.x);
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const steps = 20;
+      let totalDiff = 0;
+      const um = (userLine.y2 - userLine.y1) / (userLine.x2 - userLine.x1 || 1e-6);
+      const ub = userLine.y1 - um*userLine.x1;
+      for(let i=0;i<=steps;i++){
+        const x = minX + (maxX-minX)*(i/steps);
+        const actualPixelY = h - (reg.m*x + reg.b);
+        const userPixelY = um*x + ub;
+        totalDiff += Math.abs(actualPixelY - userPixelY);
+      }
+      const avgDiff = totalDiff / (steps+1);
+
+      if(avgDiff < 15){
+        feedbackText.textContent = '🎉 훌륭해요! 실제 회귀선과 거의 일치해요.';
+        feedbackText.className = 'feedback great';
+      } else if(avgDiff < 40){
+        feedbackText.textContent = '👍 꽤 비슷해요! 조금만 더 다듬어보세요.';
+        feedbackText.className = 'feedback good';
+      } else {
+        feedbackText.textContent = '🤔 차이가 꽤 있어요. 다시 도전해보세요!';
+        feedbackText.className = 'feedback meh';
+      }
+    } else {
+      feedbackText.textContent = '내 추세선을 그리면 비교 결과를 볼 수 있어요.';
+      feedbackText.className = 'feedback good';
+    }
+  }
+
+  // ---- interaction ----
+  function onDown(evt){
+    const pos = getPos(evt);
+    if(drawMode){
+      dragging = true;
+      userLine = null;
+      hoverPreviewLine = {x1:pos.x, y1:pos.y, x2:pos.x, y2:pos.y};
+      draw();
+      evt.preventDefault();
+      return;
+    }
+    // add / remove point
+    const idx = findNearbyPointIndex(pos);
+    if(idx >= 0){
+      points.splice(idx,1);
+    } else {
+      points.push({x:pos.x, y:pos.y});
+    }
+    draw();
+    updateResult();
+  }
+
+  function onMove(evt){
+    if(drawMode && dragging){
+      const pos = getPos(evt);
+      hoverPreviewLine.x2 = pos.x;
+      hoverPreviewLine.y2 = pos.y;
+      draw();
+    }
+  }
+
+  function onUp(evt){
+    if(drawMode && dragging){
+      dragging = false;
+      if(hoverPreviewLine){
+        const dx = hoverPreviewLine.x2 - hoverPreviewLine.x1;
+        const dy = hoverPreviewLine.y2 - hoverPreviewLine.y1;
+        if(Math.sqrt(dx*dx+dy*dy) > 5){
+          userLine = {...hoverPreviewLine};
+        }
+      }
+      hoverPreviewLine = null;
+      draw();
+      updateResult();
+    }
+  }
+
+  wrap.addEventListener('mousedown', onDown);
+  wrap.addEventListener('mousemove', onMove);
+  window.addEventListener('mouseup', onUp);
+  wrap.addEventListener('touchstart', onDown, {passive:false});
+  wrap.addEventListener('touchmove', onMove, {passive:false});
+  window.addEventListener('touchend', onUp);
+
+  drawBtn.addEventListener('click', ()=>{
+    drawMode = !drawMode;
+    drawBtn.classList.toggle('active', drawMode);
+    drawBtn.textContent = drawMode ? '✏️ 그리는 중… (드래그하세요)' : '✏️ 내 추세선 그리기';
+    drawHint.classList.toggle('show', drawMode);
+    wrap.classList.toggle('draw-mode', drawMode);
+  });
+
+  showBtn.addEventListener('click', ()=>{
+    if(points.length < 2){
+      alert('데이터 포인트를 2개 이상 추가한 뒤 실제 회귀선을 확인할 수 있어요.\n(정확한 추세를 보려면 5개 이상을 권장합니다)');
+      return;
+    }
+    showActual = !showActual;
+    showBtn.textContent = showActual ? '📊 실제 회귀선 숨기기' : '📊 실제 회귀선 보기';
+    draw();
+    updateResult();
+  });
+
+  resetBtn.addEventListener('click', ()=>{
+    points = [];
+    userLine = null;
+    hoverPreviewLine = null;
+    showActual = false;
+    drawMode = false;
+    dragging = false;
+    drawBtn.classList.remove('active');
+    drawBtn.textContent = '✏️ 내 추세선 그리기';
+    showBtn.textContent = '📊 실제 회귀선 보기';
+    drawHint.classList.remove('show');
+    wrap.classList.remove('draw-mode');
+    resultBox.classList.remove('show');
+    draw();
+  });
+
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+})();
+</script>
+</body>
+</html>
